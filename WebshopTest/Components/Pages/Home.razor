@@ -1,0 +1,76 @@
+﻿@page "/"
+@inject NavigationManager Nav
+@inject IHttpClientFactory Hcf
+
+<h3>Mini Webshop (Tenant-aware)</h3>
+
+<p>
+    Current tenant: <b>@(Tenant ?? "(none)")</b>
+    <br />
+    Switch: 
+    <a href="@WithTenant("demo1")">demo1</a> | 
+    <a href="@WithTenant("demo2")">demo2</a>
+</p>
+
+@if (Error is not null)
+{
+    <p style="color:red">@Error</p>
+}
+else if (Products is null)
+{
+    <p>Loading…</p>
+}
+else
+{
+    <ul>
+        @foreach (var p in Products)
+        {
+            <li>@p.Sku — @p.Name — €@p.Price.ToString("F2")</li>
+        }
+    </ul>
+}
+
+@code {
+    string? Tenant;
+    string? Error;
+    List<Item>? Products;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var uri = new Uri(Nav.Uri);
+        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        Tenant = query["tenant"];
+
+        if (string.IsNullOrWhiteSpace(Tenant))
+        {
+            Error = "Tenant not set. Use ?tenant=demo1 or ?tenant=demo2.";
+            return;
+        }
+
+        try
+        {
+            using var client = new HttpClient { BaseAddress = new Uri(Nav.BaseUri) };
+            var items = await client.GetFromJsonAsync<List<Item>>($"/api/products?tenant={Tenant}");
+            Products = items ?? new();
+        }
+        catch (Exception ex)
+        {
+            Error = ex.Message;
+        }
+    }
+
+    string WithTenant(string t)
+    {
+        var baseUri = new Uri(Nav.BaseUri);
+        return new Uri(baseUri, $"?tenant={t}").ToString();
+    }
+
+    public class Item
+    {
+        public Guid Id { get; set; }
+        public string Sku { get; set; } = default!;
+        public string Name { get; set; } = default!;
+        public decimal Price { get; set; }
+        public bool IsActive { get; set; }
+    }
+}
