@@ -2,33 +2,124 @@
 @inject NavigationManager Nav
 @inject IHttpClientFactory Hcf
 
-<h3>Mini Webshop (Tenant-aware)</h3>
+<PageTitle>Webshop - @(Tenant ?? "Select Tenant")</PageTitle>
 
-<p>
-    Current tenant: <b>@(Tenant ?? "(none)")</b>
-    <br />
-    Switch: 
-    <a href="@WithTenant("demo1")">demo1</a> | 
-    <a href="@WithTenant("demo2")">demo2</a>
-</p>
+<div class="container mt-5">
+    <div class="text-center mb-5">
+        <h1 class="display-4 mb-3">🛍️ Multi-Tenant Webshop</h1>
+        <p class="lead text-muted">Experience seamless multi-tenancy in action</p>
+    </div>
 
-@if (Error is not null)
-{
-    <p style="color:red">@Error</p>
-}
-else if (Products is null)
-{
-    <p>Loading…</p>
-}
-else
-{
-    <ul>
-        @foreach (var p in Products)
-        {
-            <li>@p.Sku — @p.Name — €@p.Price.ToString("F2")</li>
-        }
-    </ul>
-}
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="card-title mb-1">Current Tenant</h5>
+                    @if (string.IsNullOrEmpty(Tenant))
+                    {
+                        <span class="badge bg-secondary fs-6">No tenant selected</span>
+                    }
+                    else
+                    {
+                        <span class="badge bg-primary fs-6">@Tenant</span>
+                    }
+                </div>
+                <div>
+                    <span class="text-muted me-2">Switch to:</span>
+                    <a href="@WithTenant("demo1")" class="btn btn-outline-primary btn-sm">
+                        <i class="bi bi-shop"></i> Demo Shop 1
+                    </a>
+                    <a href="@WithTenant("demo2")" class="btn btn-outline-success btn-sm ms-2">
+                        <i class="bi bi-shop"></i> Demo Shop 2
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (Error is not null)
+    {
+        <div class="alert alert-danger shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            <strong>Error:</strong> @Error
+        </div>
+    }
+    else if (Products is null)
+    {
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+            <p class="mt-3 text-muted">Loading products...</p>
+        </div>
+    }
+    else if (Products.Count == 0)
+    {
+        <div class="alert alert-info shadow-sm" role="alert">
+            <i class="bi bi-info-circle-fill me-2"></i>
+            No products available for this tenant.
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <div class="col-12">
+                <h3 class="mb-4">
+                    <i class="bi bi-box-seam me-2"></i>Available Products
+                    <span class="badge bg-secondary ms-2">@Products.Count items</span>
+                </h3>
+            </div>
+            @foreach (var p in Products)
+            {
+                <div class="col-md-6 col-lg-4 mb-4">
+                    <div class="card h-100 shadow-sm hover-card">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between align-items-start mb-3">
+                                <span class="badge bg-light text-dark border">@p.Sku</span>
+                                @if (p.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </div>
+                            <h5 class="card-title">@p.Name</h5>
+                            <div class="mt-auto">
+                                <p class="h4 text-primary mb-0">€@p.Price.ToString("F2")</p>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-top-0">
+                            <button class="btn btn-primary btn-sm w-100">
+                                <i class="bi bi-cart-plus me-1"></i>Add to Cart
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+<style>
+    .hover-card {
+        transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+    }
+    
+    .hover-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    .card {
+        border-radius: 0.5rem;
+    }
+    
+    .badge {
+        padding: 0.5em 0.8em;
+    }
+</style>
 
 @code {
     string? Tenant;
