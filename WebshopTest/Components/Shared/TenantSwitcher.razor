@@ -1,0 +1,83 @@
+@inject IHttpClientFactory HttpClientFactory
+@inject NavigationManager Nav
+
+@if (Tenants == null)
+{
+    <div class="d-flex align-items-center">
+        <div class="spinner-border spinner-border-sm text-muted me-2" role="status">
+            <span class="visually-hidden">Loading...</span>
+        </div>
+        <span class="text-muted">Loading tenants...</span>
+    </div>
+}
+else if (Tenants.Count == 0)
+{
+    <span class="text-muted">No tenants available</span>
+}
+else
+{
+    <span class="text-muted me-2">Switch to:</span>
+    @foreach (var tenant in Tenants)
+    {
+        var isCurrentTenant = CurrentTenantCode?.Equals(tenant.Code, StringComparison.OrdinalIgnoreCase) == true;
+        var buttonClass = isCurrentTenant ? "btn-secondary" : GetTenantButtonClass(tenant.Code);
+        
+        <a href="@GetTenantUrl(tenant.Code)" 
+           class="btn @buttonClass btn-sm @(isCurrentTenant ? "disabled" : "") @(Tenants.IndexOf(tenant) > 0 ? "ms-2" : "")"
+           title="@tenant.Name">
+            <i class="bi bi-shop"></i> @tenant.Name
+        </a>
+    }
+}
+
+@code {
+    [Parameter]
+    public string? CurrentTenantCode { get; set; }
+
+    private List<TenantInfo>? Tenants { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTenantsAsync();
+    }
+
+    private async Task LoadTenantsAsync()
+    {
+        try
+        {
+            using var client = HttpClientFactory.CreateClient();
+            client.BaseAddress = new Uri(Nav.BaseUri);
+            
+            // Call the API without tenant context (tenants endpoint is not tenant-scoped)
+            Tenants = await client.GetFromJsonAsync<List<TenantInfo>>("/api/tenants");
+        }
+        catch (Exception)
+        {
+            // Fallback to empty list if API fails
+            Tenants = new List<TenantInfo>();
+        }
+    }
+
+    private string GetTenantUrl(string tenantCode)
+    {
+        var uri = new Uri(Nav.Uri);
+        var newHost = $"{tenantCode}.localhost";
+        var port = uri.Port != 80 && uri.Port != 443 ? $":{uri.Port}" : "";
+        return $"{uri.Scheme}://{newHost}{port}/";
+    }
+
+    private string GetTenantButtonClass(string tenantCode)
+    {
+        // Cycle through different button styles for visual variety
+        var index = Tenants?.FindIndex(t => t.Code == tenantCode) ?? 0;
+        var styles = new[] { "btn-outline-primary", "btn-outline-success", "btn-outline-info", "btn-outline-warning" };
+        return styles[index % styles.Length];
+    }
+
+    public class TenantInfo
+    {
+        public Guid Id { get; set; }
+        public string Code { get; set; } = default!;
+        public string Name { get; set; } = default!;
+    }
+}

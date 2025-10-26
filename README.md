@@ -80,8 +80,12 @@ This project follows a **layered architecture** pattern:
 ## 🔑 Key Concepts
 
 ### 1. **Tenant Resolution** (`TenantMiddleware`)
-- Resolves tenant from query string (`?tenant=demo1`) or header (`X-Tenant: demo1`)
+- **Primary method**: Resolves tenant from subdomain (e.g., `demo1.localhost:5000`)
+- **Fallback methods**: 
+  - X-Tenant header for API calls
+  - Query string `?tenant=xxx` for testing/development
 - Sets tenant context for the current request scope
+- Production-ready approach using URL-based routing
 
 ### 2. **Automatic Data Isolation** (`AppDbContext`)
 - Uses EF Core query filters to automatically filter all `IMustHaveTenant` entities
@@ -119,40 +123,40 @@ The application will:
 
 ### Test the API
 
-**Get Products (tenant-scoped):**
+**Get Products (tenant-scoped via subdomain):**
 ```bash
-# Get products for demo1
-curl 'http://localhost:5000/api/products?tenant=demo1'
+# Using subdomain
+curl 'http://demo1.localhost:5000/api/products'
 
-# Get products for demo2 (different data)
-curl 'http://localhost:5000/api/products?tenant=demo2'
-
-# Using header instead
+# Using header (alternative method)
 curl -H 'X-Tenant: demo1' 'http://localhost:5000/api/products'
+
+# Using query string (fallback for testing)
+curl 'http://localhost:5000/api/products?tenant=demo1'
 ```
 
 **Get Specific Product:**
 ```bash
-curl 'http://localhost:5000/api/products/{id}?tenant=demo1'
+curl 'http://demo1.localhost:5000/api/products/{id}'
 ```
 
 **Create Product:**
 ```bash
-curl -X POST 'http://localhost:5000/api/products?tenant=demo1' \
+curl -X POST 'http://demo1.localhost:5000/api/products' \
   -H 'Content-Type: application/json' \
   -d '{"sku":"T1-004","name":"Baseball Cap","price":14.99}'
 ```
 
 **Update Product:**
 ```bash
-curl -X PUT 'http://localhost:5000/api/products/{id}?tenant=demo1' \
+curl -X PUT 'http://demo1.localhost:5000/api/products/{id}' \
   -H 'Content-Type: application/json' \
   -d '{"name":"Updated Name","price":24.99}'
 ```
 
 **Delete Product:**
 ```bash
-curl -X DELETE 'http://localhost:5000/api/products/{id}?tenant=demo1'
+curl -X DELETE 'http://demo1.localhost:5000/api/products/{id}'
 ```
 
 **Get All Tenants (not tenant-scoped):**
@@ -163,8 +167,63 @@ curl 'http://localhost:5000/api/tenants'
 ### Access the UI
 
 Navigate to:
-- `http://localhost:5000/?tenant=demo1` - Demo Shop 1
-- `http://localhost:5000/?tenant=demo2` - Demo Shop 2
+- `http://demo1.localhost:5000/` - Demo Shop 1
+- `http://demo2.localhost:5000/` - Demo Shop 2
+- `http://localhost:5000/admin/tenants` - Tenant Management (view all tenants)
+
+**Note for macOS/Linux**: `*.localhost` automatically resolves to `127.0.0.1`, so subdomains work out of the box for local development.
+
+**Note for Windows**: You may need to add entries to your `hosts` file (`C:\Windows\System32\drivers\etc\hosts`):
+```
+127.0.0.1 demo1.localhost
+127.0.0.1 demo2.localhost
+```
+
+After editing the hosts file, you can access the application at the mobilepay domain.
+
+## 🔄 Managing Tenants Dynamically
+
+### The system automatically discovers tenants from the database!
+
+When you add a new tenant to the database:
+1. ✅ It automatically appears in the tenant switcher on all pages
+2. ✅ Users can immediately access it via subdomain
+3. ✅ Data isolation is automatically enforced
+4. ✅ No code changes or redeployment needed
+
+### Adding a New Tenant
+
+**Option 1: Via Database (SQL)**
+```sql
+INSERT INTO Tenants (Id, Code, Name)
+VALUES ('00000000-0000-0000-0000-000000000003', 'demo3', 'Demo Shop 3');
+```
+
+**Option 2: Via Code (in Seeder or Migration)**
+```csharp
+var newTenant = new Tenant 
+{ 
+    Id = Guid.NewGuid(), 
+    Code = "demo3", 
+    Name = "Demo Shop 3" 
+};
+db.Tenants.Add(newTenant);
+await db.SaveChangesAsync();
+```
+
+After adding, the tenant is immediately available at `http://demo3.localhost:5000/`
+
+### Viewing All Tenants
+
+Visit the tenant management page:
+```
+http://localhost:5000/admin/tenants
+```
+
+This page shows:
+- All active tenants in the system
+- Subdomain URLs for each tenant
+- Quick links to visit each tenant's shop
 
 ## 📝 How to Add New Features
 
