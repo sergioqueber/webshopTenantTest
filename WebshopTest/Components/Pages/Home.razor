@@ -1,6 +1,5 @@
 ﻿@page "/"
 @inject NavigationManager Nav
-@inject IHttpClientFactory Hcf
 
 <PageTitle>Webshop - @(Tenant ?? "Select Tenant")</PageTitle>
 
@@ -12,8 +11,8 @@
 
     <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
+            <div class="d-flex justify-content-between align-items-center flex-wrap">
+                <div class="mb-2 mb-md-0">
                     <h5 class="card-title mb-1">Current Tenant</h5>
                     @if (string.IsNullOrEmpty(Tenant))
                     {
@@ -25,15 +24,19 @@
                     }
                 </div>
                 <div>
-                    <span class="text-muted me-2">Switch to:</span>
-                    <a href="@WithTenant("demo1")" class="btn btn-outline-primary btn-sm">
-                        <i class="bi bi-shop"></i> Demo Shop 1
-                    </a>
-                    <a href="@WithTenant("demo2")" class="btn btn-outline-success btn-sm ms-2">
-                        <i class="bi bi-shop"></i> Demo Shop 2
-                    </a>
+                    <TenantSwitcher CurrentTenantCode="@Tenant" />
                 </div>
             </div>
+            
+            @if (!string.IsNullOrEmpty(CurrentUrl))
+            {
+                <div class="mt-3 pt-3 border-top">
+                    <small class="text-muted">
+                        <i class="bi bi-link-45deg me-1"></i>
+                        Current URL: <code>@CurrentUrl</code>
+                    </small>
+                </div>
+            }
         </div>
     </div>
 
@@ -124,24 +127,41 @@
 @code {
     string? Tenant;
     string? Error;
+    string? CurrentUrl;
     List<Item>? Products;
 
     protected override async Task OnInitializedAsync()
     {
         var uri = new Uri(Nav.Uri);
-        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
-        Tenant = query["tenant"];
+        CurrentUrl = uri.ToString();
+        
+        // Extract tenant from subdomain (e.g., demo1.localhost)
+        var host = uri.Host;
+        var parts = host.Split('.');
+        
+        // Check if first part is a tenant subdomain
+        if (parts.Length >= 2 && parts[0] != "www" && parts[0] != "localhost")
+        {
+            Tenant = parts[0];
+        }
+        else
+        {
+            // Fallback to query string for development/testing
+            var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+            Tenant = query["tenant"];
+        }
 
         if (string.IsNullOrWhiteSpace(Tenant))
         {
-            Error = "Tenant not set. Use ?tenant=demo1 or ?tenant=demo2.";
+            Error = "Tenant not set. Access via subdomain (e.g., demo1.localhost:5000) or use ?tenant=demo1.";
             return;
         }
 
         try
         {
             using var client = new HttpClient { BaseAddress = new Uri(Nav.BaseUri) };
-            var items = await client.GetFromJsonAsync<List<Item>>($"/api/products?tenant={Tenant}");
+            // API calls automatically get tenant from subdomain via middleware
+            var items = await client.GetFromJsonAsync<List<Item>>("/api/products");
             Products = items ?? new();
         }
         catch (Exception ex)
@@ -150,11 +170,6 @@
         }
     }
 
-    string WithTenant(string t)
-    {
-        var baseUri = new Uri(Nav.BaseUri);
-        return new Uri(baseUri, $"?tenant={t}").ToString();
-    }
 
     public class Item
     {

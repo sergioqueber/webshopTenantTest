@@ -29,7 +29,7 @@ public class ProductsController : ControllerBase
     {
         if (!_tenant.IsSet)
         {
-            return BadRequest(new { error = "Tenant not set. Use ?tenant=demo1 or header X-Tenant." });
+            return BadRequest(new { error = "Tenant not set. Access via subdomain (e.g., demo1.localhost:5000)." });
         }
 
         try
@@ -51,7 +51,7 @@ public class ProductsController : ControllerBase
     {
         if (!_tenant.IsSet)
         {
-            return BadRequest(new { error = "Tenant not set. Use ?tenant=demo1 or header X-Tenant." });
+            return BadRequest(new { error = "Tenant not set. Access via subdomain (e.g., demo1.localhost:5000)." });
         }
 
         try
@@ -76,7 +76,7 @@ public class ProductsController : ControllerBase
     {
         if (!_tenant.IsSet)
         {
-            return BadRequest(new { error = "Tenant not set. Use ?tenant=demo1 or header X-Tenant." });
+            return BadRequest(new { error = "Tenant not set. Access via subdomain (e.g., demo1.localhost:5000)." });
         }
 
         if (!ModelState.IsValid)
@@ -101,7 +101,7 @@ public class ProductsController : ControllerBase
     {
         if (!_tenant.IsSet)
         {
-            return BadRequest(new { error = "Tenant not set. Use ?tenant=demo1 or header X-Tenant." });
+            return BadRequest(new { error = "Tenant not set. Access via subdomain (e.g., demo1.localhost:5000)." });
         }
 
         if (!ModelState.IsValid)
@@ -129,7 +129,7 @@ public class ProductsController : ControllerBase
     {
         if (!_tenant.IsSet)
         {
-            return BadRequest(new { error = "Tenant not set. Use ?tenant=demo1 or header X-Tenant." });
+            return BadRequest(new { error = "Tenant not set. Access via subdomain (e.g., demo1.localhost:5000)." });
         }
 
         try
